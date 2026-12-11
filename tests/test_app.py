@@ -213,16 +213,16 @@ def test_health_and_public_catalog() -> None:
         response = client.get("/api/catalog")
         assert response.status_code == 200
         workflows = response.json()["workflows"]
-        assert len(workflows) == 10
-        assert sum(not item.get("disabled", False) for item in workflows) == 10
+        assert len(workflows) == 6
+        assert sum(not item.get("disabled", False) for item in workflows) == 6
         assert "files" not in workflows[0]
         assert "custom_nodes" not in workflows[0]
         assert "url" not in workflows[0]
-        krea = next(item for item in workflows if item["id"] == "krea-2-extended")
-        assert krea["download_estimates"] == {
-            "total_gb": 25.4,
-            "default_minutes": 8,
-            "rapidcache_minutes": 1,
+        krqw = next(item for item in workflows if item["id"] == "krqw2-1")
+        assert krqw["download_estimates"] == {
+            "total_gb": 44.6,
+            "default_minutes": 14,
+            "rapidcache_minutes": 2,
         }
 
 
@@ -231,16 +231,12 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
     enabled = [item for item in catalog["workflows"] if not item.get("disabled")]
 
     assert [item["id"] for item in enabled] == [
-        "krea-2-extended",
-        "motion-control",
-        "motion-control-god-edition",
-        "minimax-h3",
         "krqw2-1",
-        "darkdesire-h3",
         "minimax-h3-v2",
         "krea2-pro",
         "h3-motion-control",
         "krast",
+        "krea-2-community",
     ]
     assert {
         "image-generation",
@@ -279,182 +275,6 @@ def test_krqw2_1_installer_matches_the_batch_manifest() -> None:
         "ComfyUI-10SOR-Regeneration-Gate",
     ]
     assert {item["auth"] for item in installer["files"]} == {"none", "civitai"}
-
-
-def test_darkdesire_h3_installer_contains_only_new_models() -> None:
-    catalog = launcher_app.load_catalog()
-    installer = next(
-        item for item in catalog["workflows"] if item["id"] == "darkdesire-h3"
-    )
-
-    assert installer["estimated_size"] == "Approx. 83.2 GB"
-    assert installer["update_comfyui"] is True
-    assert sum(item["size_bytes"] for item in installer["files"]) == 83_180_811_742
-    assert [item["destination"] for item in installer["files"]] == [
-        "models/diffusion_models/DasiwaKrea2TurboRaw_darkdesireV3TurboUC_3251200.safetensors",
-        "models/diffusion_models/h3ErosMax_beta6_3282668.safetensors",
-        "models/vae/minimax_h3_video_vae_int8_convrot.safetensors",
-        "models/checkpoints/BSSDesirexKrea2_x3BF16INT8NVFP4_3307067.safetensors",
-        "models/upscale_models/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
-        "models/upscale_models/2x-AnimeSharpV4_RCAN.safetensors",
-    ]
-    assert {
-        "models/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-        "models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
-        "models/vae/minimax_h3_audio_vae_fp32.safetensors",
-        "models/vae/qwen_image_vae.safetensors",
-    }.isdisjoint(item["destination"] for item in installer["files"])
-    assert [item["name"] for item in installer["custom_nodes"]] == [
-        "ComfyUI-KJNodes",
-        "rgthree-comfy",
-        "ComfyUI-VideoHelperSuite",
-    ]
-
-
-def test_krea_2_extended_installer_matches_the_multiflow_registry() -> None:
-    catalog = launcher_app.load_catalog()
-    installer = next(
-        item for item in catalog["workflows"] if item["id"] == "krea-2-extended"
-    )
-
-    assert installer["estimated_size"] == "Approx. 25.4 GB"
-    assert sum(item["size_bytes"] for item in installer["files"]) == 25_418_064_756
-    assert [item["destination"] for item in installer["files"]] == [
-        "models/diffusion_models/krea2_turbo_fp8_scaled.safetensors",
-        "models/loras/krea2_identity_edit_v1_2.safetensors",
-        "models/loras/snofs_krea_v1_4.safetensors",
-        "models/loras/krea2-bloomgirls-realism-step00004000.safetensors",
-        "models/loras/ass_v2_krea2_loraholic.safetensors",
-        "models/loras/breast_size_v2_krea2_loraholic.safetensors",
-        "models/loras/famegrid_spicy.safetensors",
-        "models/upscale_models/4xNMKDSuperscale_4xNMKDSuperscale.pt",
-        "models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
-        "models/vae/qwen_image_vae.safetensors",
-        "models/sams/sam_vit_b_01ec64.pth",
-        "models/ultralytics/bbox/face_yolov8m.pt",
-    ]
-    assert [item["name"] for item in installer["custom_nodes"]] == [
-        "comfyui-krea2edit",
-        "ComfyUI_Comfyroll_CustomNodes",
-        "ComfyUI-KJNodes",
-        "ComfyUI-Impact-Subpack",
-        "ComfyUI-Impact-Pack",
-        "rgthree-comfy",
-        "RES4LYF",
-    ]
-    assert all(re.fullmatch(r"[0-9a-f]{40}", node["ref"]) for node in installer["custom_nodes"])
-
-
-def test_motion_control_installer_matches_the_wan_manifest() -> None:
-    catalog = launcher_app.load_catalog()
-    installer = next(
-        item for item in catalog["workflows"] if item["id"] == "motion-control"
-    )
-
-    assert installer["estimated_size"] == "Approx. 45.4 GB"
-    assert sum(item["size_bytes"] for item in installer["files"]) == 45_373_632_603
-    assert [item["destination"] for item in installer["files"]] == [
-        "models/checkpoints/sam3.1_multiplex_fp16.safetensors",
-        "models/clip_vision/clip_vision_h.safetensors",
-        "models/diffusion_models/wan2.1_14B_SCAIL_2_fp16.safetensors",
-        "models/vae/wan_2.1_vae.safetensors",
-        "models/loras/wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors",
-        "models/loras/slop_twerk_LowNoise_merged3_7_v2.safetensors",
-        "models/loras/slop_twerk_HighNoise_merged3_7_v2.safetensors",
-        "models/loras/wan2.1_SCAIL_2_DPO_lora_bf16.safetensors",
-        "models/text_encoders/umt5-xxl-encoder-fp8-e4m3fn-scaled.safetensors",
-    ]
-    assert [item["name"] for item in installer["custom_nodes"]] == [
-        "ComfyUI-SAM3",
-        "ComfyUI-VideoHelperSuite",
-        "ComfyUI-Logic",
-        "Nvidia_RTX_Nodes_ComfyUI",
-        "ComfyUI-Easy-Use",
-        "ComfyUI-Custom-Scripts",
-        "ComfyUI-Impact-Pack",
-    ]
-    nvidia = next(
-        item for item in installer["custom_nodes"]
-        if item["name"] == "Nvidia_RTX_Nodes_ComfyUI"
-    )
-    assert nvidia["requirements_extra_index_url"] == "https://pypi.nvidia.com/"
-
-
-def test_motion_control_god_edition_matches_the_workflow_export() -> None:
-    catalog = launcher_app.load_catalog()
-    installer = next(
-        item
-        for item in catalog["workflows"]
-        if item["id"] == "motion-control-god-edition"
-    )
-
-    assert installer["estimated_size"] == "Approx. 61.3 GB"
-    assert sum(item["size_bytes"] for item in installer["files"]) == 61_317_797_596
-    assert installer["update_comfyui"] is True
-    assert [item["destination"] for item in installer["files"]] == [
-        "models/diffusion_models/wan2.2_animate_14B_bf16.safetensors",
-        "models/loras/wan2.2_animate_14B_relight_lora_bf16.safetensors",
-        "models/loras/lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank256_bf16.safetensors",
-        "models/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
-        "models/loras/Wan21_PusaV1_LoRA_14B_rank512_bf16.safetensors",
-        "models/loras/Wan2.2-Fun-A14B-InP-low-noise-MPS.safetensors",
-        "models/vae/Wan2_1_VAE_bf16.safetensors",
-        "models/text_encoders/umt5_xxl_fp16.safetensors",
-        "models/clip_vision/clip_vision_h.safetensors",
-        "models/detection/yolov10m.onnx",
-        "models/detection/vitpose_h_wholebody_model.onnx",
-        "models/detection/vitpose_h_wholebody_data.bin",
-        "models/sams/sam2.1_hiera_base_plus.safetensors",
-        "models/frame_interpolation/rife49.pth",
-    ]
-    assert [item["name"] for item in installer["custom_nodes"]] == [
-        "ComfyUI-WanVideoWrapper",
-        "ComfyUI-WanAnimatePreprocess",
-        "ComfyUI-KJNodes",
-        "ComfyUI-segment-anything-2",
-        "ComfyUI-VideoHelperSuite",
-        "ComfyUI-Frame-Interpolation",
-        "ComfyUI-Custom-Scripts",
-        "rgthree-comfy",
-        "ComfyUI-Easy-Use",
-        "ComfyMath",
-        "comfyui-propost",
-        "CRT-Nodes",
-        "ComfyUI_Swwan",
-    ]
-    assert all(
-        re.fullmatch(r"[0-9a-f]{40}", node["ref"])
-        for node in installer["custom_nodes"]
-    )
-    assert installer["model_links"] == [
-        {
-            "source": "models/frame_interpolation/rife49.pth",
-            "destination": "custom_nodes/ComfyUI-Frame-Interpolation/ckpts/rife/rife49.pth",
-        }
-    ]
-
-
-def test_minimax_h3_installer_matches_the_runpod_manifest() -> None:
-    catalog = launcher_app.load_catalog()
-    installer = next(
-        item for item in catalog["workflows"] if item["id"] == "minimax-h3"
-    )
-
-    assert installer["estimated_size"] == "Approx. 63.4 GB"
-    assert installer["update_comfyui"] is True
-    assert [item["destination"] for item in installer["files"]] == [
-        "models/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
-        "models/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-        "models/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-        "models/vae/minimax_h3_video_vae_fp16.safetensors",
-        "models/vae/minimax_h3_audio_vae_fp32.safetensors",
-    ]
-    assert [item["name"] for item in installer["custom_nodes"]] == [
-        "ComfyUI-KJNodes",
-        "rgthree-comfy",
-        "ComfyUI-VideoHelperSuite",
-    ]
-    assert all("/resolve/main/" in item["url"] for item in installer["files"])
 
 
 def test_minimax_h3_v2_installs_the_cu130_runtime_profile() -> None:
@@ -593,45 +413,6 @@ def test_manager_security_rejects_unreviewed_values(tmp_path) -> None:
     with pytest.raises(RuntimeError, match="Unsupported ComfyUI-Manager"):
         launcher_app.set_manager_security_level(config, "normal-")
     assert not config.exists()
-
-
-def test_local_windows_installers_match_the_catalog() -> None:
-    catalog = launcher_app.load_catalog()
-    workflows = {item["id"]: item for item in catalog["workflows"]}
-    installers = {
-        "minimax_h3_model_installer.bat": "minimax-h3",
-    }
-
-    for filename, workflow_id in installers.items():
-        script = (
-            launcher_app.SOURCE_ROOT / "local-installers" / filename
-        ).read_text(encoding="utf-8")
-        workflow = workflows[workflow_id]
-        downloads = [
-            (url, destination.replace("\\", "/"), sha256)
-            for url, destination, sha256 in re.findall(
-                r'^call :download "([^"]+)" "([^"]+)" "([0-9a-f]{64})"',
-                script,
-                flags=re.MULTILINE,
-            )
-        ]
-        nodes = re.findall(
-            r'^call :install_node "([^"]+)" "([^"]+)" "([0-9a-f]{40})"',
-            script,
-            flags=re.MULTILINE,
-        )
-
-        assert downloads == [
-            (item["url"], item["destination"], item["sha256"])
-            for item in workflow["files"]
-        ]
-        assert nodes == [
-            (item["name"], item["repo"], item["ref"])
-            for item in workflow["custom_nodes"]
-        ]
-        assert "Get-FileHash -Algorithm SHA256" in script
-        assert "checkout --detach" in script
-        assert "pip install --disable-pip-version-check" in script
 
 
 def test_unknown_workflow_cannot_start() -> None:
@@ -1608,7 +1389,7 @@ def test_catalog_api_is_skipped_when_no_base_is_configured(monkeypatch) -> None:
     monkeypatch.delenv("LCT_API_BASE", raising=False)
 
     assert launcher_remote.fetch_catalog() is None
-    assert len(launcher_app.load_catalog()["workflows"]) == 10
+    assert len(launcher_app.load_catalog()["workflows"]) == 6
 
 
 def test_catalog_api_failures_fall_back_to_the_bundled_catalog(
@@ -1621,19 +1402,19 @@ def test_catalog_api_failures_fall_back_to_the_bundled_catalog(
     monkeypatch.setenv("LCT_API_BASE", f"http://127.0.0.1:{closed_port()}")
     launcher_remote._reset_state()
     assert launcher_remote.fetch_catalog() is None
-    assert len(launcher_app.load_catalog()["workflows"]) == 10
+    assert len(launcher_app.load_catalog()["workflows"]) == 6
 
     with catalog_api(b"upstream exploded", status=500) as base:
         monkeypatch.setenv("LCT_API_BASE", base)
         launcher_remote._reset_state()
         assert launcher_remote.fetch_catalog() is None
-        assert len(launcher_app.load_catalog()["workflows"]) == 10
+        assert len(launcher_app.load_catalog()["workflows"]) == 6
 
     with catalog_api(b'{"workflows": [') as base:
         monkeypatch.setenv("LCT_API_BASE", base)
         launcher_remote._reset_state()
         assert launcher_remote.fetch_catalog() is None
-        assert len(launcher_app.load_catalog()["workflows"]) == 10
+        assert len(launcher_app.load_catalog()["workflows"]) == 6
 
 
 def test_catalog_request_omits_authorization_without_a_credential(
@@ -1734,7 +1515,7 @@ def test_malformed_remote_catalog_falls_back_instead_of_breaking_the_pod(
             monkeypatch.setenv("LCT_API_BASE", base)
             launcher_remote._reset_state()
             catalog = launcher_app.load_catalog(fresh=True)
-        assert len(catalog["workflows"]) == 10
+        assert len(catalog["workflows"]) == 6
 
 
 def test_a_malformed_bundled_catalog_still_raises(tmp_path, monkeypatch) -> None:
@@ -1769,7 +1550,7 @@ def test_remote_catalog_without_a_checksum_falls_back_to_the_bundled_catalog(
     with catalog_api(body) as base:
         monkeypatch.setenv("LCT_API_BASE", base)
         assert launcher_remote.fetch_catalog(fresh=True) is None
-        assert len(launcher_app.load_catalog()["workflows"]) == 10
+        assert len(launcher_app.load_catalog()["workflows"]) == 6
 
 
 def test_public_catalog_never_leaks_install_details(monkeypatch) -> None:
@@ -5355,7 +5136,7 @@ def test_diagnostics_never_exports_a_url_or_a_path() -> None:
     # The update subtree too, with the shape git actually produces: a path in the middle
     # of a sentence, which the "starts with a slash" half of this walk would never catch.
     store.record_comfyui_update(
-        workflow_id="minimax-h3",
+        workflow_id="minimax-h3-v2",
         error=(
             "ComfyUI update failed: fatal: not a git repository: "
             "/workspace/runpod-slim/ComfyUI/.git, remote https://github.com/x/y.git"
@@ -6195,14 +5976,14 @@ def test_the_update_lands_in_diagnostics(tmp_path, monkeypatch) -> None:
         heads=[(0, SHA_INSTALLED + "\n")],
         remote=(0, f"{SHA_INSTALLED}\trefs/heads/master\n"),
     )
-    controller.state.workflow_id = "minimax-h3"
+    controller.state.workflow_id = "minimax-h3-v2"
 
     asyncio.run(controller._update_comfyui())
 
     record = store.export()["comfyui_update"]
     assert record["skipped"] is True
     assert record["reason"] == "already-up-to-date"
-    assert record["workflow_id"] == "minimax-h3"
+    assert record["workflow_id"] == "minimax-h3-v2"
     assert record["requirements_seconds"] == 0.0
     assert record["error"] is None
 
@@ -7270,7 +7051,7 @@ def test_an_update_still_running_is_in_the_report(monkeypatch) -> None:
     pretend_free_space(monkeypatch, 300 * 1024**3)
     store = report_store(files=[a_big_file()])
     store.record_comfyui_update(
-        workflow_id="minimax-h3",
+        workflow_id="minimax-h3-v2",
         in_flight=True,
         phase="installing requirements",
         fetch_seconds=3.4,
@@ -7296,13 +7077,13 @@ def test_the_finished_update_replaces_the_running_one(monkeypatch) -> None:
     store = report_store(files=[a_big_file()])
     for elapsed in (12.0, 74.0, 137.0):
         store.record_comfyui_update(
-            workflow_id="minimax-h3",
+            workflow_id="minimax-h3-v2",
             in_flight=True,
             phase="installing requirements",
             total_seconds=elapsed,
         )
     store.record_comfyui_update(
-        workflow_id="minimax-h3",
+        workflow_id="minimax-h3-v2",
         fetch_seconds=3.4,
         reset_seconds=1.1,
         requirements_seconds=138.2,
@@ -7418,7 +7199,7 @@ def test_the_report_carries_no_url_and_no_path(monkeypatch) -> None:
         files=[a_big_file()],
         nodes=[{"name": "ComfyUI-Impact-Pack", "total_seconds": 11.5}],
         update={
-            "workflow_id": "minimax-h3",
+            "workflow_id": "minimax-h3-v2",
             "error": (
                 "fatal: not a git repository: /workspace/runpod-slim/ComfyUI/.git via "
                 "https://github.com/x/y.git?token=secret"

@@ -15,16 +15,14 @@ RunPod.
 - A button that routes from the launcher to the matching RunPod ComfyUI proxy.
 - Optional launcher updates from GitHub at container startup.
 
-The current catalog contains eight production installers:
+The current catalog contains six production installers:
 
-- Krea 2 Extended (approximately 25.4 GB)
-- WAN Motion Control (approximately 45.4 GB)
-- Motion Control GOD Edition
-- MiniMax H3 (approximately 63.4 GB)
 - KRQW2.1 (approximately 44.3 GB)
-- DarkDesire H3 (approximately 83.2 GB)
 - MiniMax H3 V2 (custom setup, including the PyTorch CUDA 13.0 runtime)
 - Krea2 Pro (custom setup)
+- H3 Motion Control (custom setup, including the PyTorch CUDA 13.0 runtime)
+- KRAST
+- Krea 2 Community
 
 The catalog installs only models, supporting files and custom nodes. Product
 workflow JSON files are deliberately not included.
@@ -210,13 +208,13 @@ API.
 
 ## Local Windows installers
 
-Standalone Windows installers for Dataset Generator, Krea 2 and MiniMax H3 live
+Standalone Windows installers for Dataset Generator and Krea 2 live
 in `local-installers/`. Copy the required `.bat` file directly into the main
 ComfyUI directory—the folder containing `models` and `custom_nodes`—and run it
 while ComfyUI is stopped. The scripts verify SHA-256 checksums, install pinned
 custom-node versions and their requirements, and retain successful items if a
 later item fails. Dataset Generator reads a gated-model token from `HF_TOKEN` or
-prompts for one. MiniMax H3 also updates ComfyUI before installing its files.
+prompts for one.
 
 ## Security note
 
