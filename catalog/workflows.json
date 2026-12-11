@@ -1,5 +1,5 @@
 {
-  "version": 52,
+  "version": 53,
   "workflows": [
     {
       "accent": "#5271ff",
@@ -729,6 +729,14 @@
           "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
           "size_bytes": 253806246,
           "url": "https://huggingface.co/QuantStack/Qwen-Image-Edit-GGUF/resolve/5cf642dd2b94af2a558ec06a9dde255c673e1fdf/VAE/Qwen_Image-VAE.safetensors"
+        },
+        {
+          "auth": "none",
+          "destination": "user/default/workflows/10sorLabs_Krea2_Image_Community_Edition.json",
+          "name": "10sorLabs_Krea2_Image_Community_Edition.json",
+          "sha256": "253e0dbe18daca204698129e6a1dbfeca9be9999de173458999d7685a30dd7d1",
+          "size_bytes": 35903,
+          "url": "https://raw.githubusercontent.com/10sorlabs/AI1-Model-Grabber/main/workflows/10sorLabs_Krea2_Image_Community_Edition.json"
         }
       ],
       "id": "krea-2-community",
