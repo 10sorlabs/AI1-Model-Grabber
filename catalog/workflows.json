@@ -1,5 +1,5 @@
 {
-  "version": 53,
+  "version": 54,
   "workflows": [
     {
       "accent": "#5271ff",
@@ -741,7 +741,7 @@
       ],
       "id": "krea-2-community",
       "title": "Krea 2 Community",
-      "update_comfyui": false
+      "update_comfyui": true
     }
   ]
 }

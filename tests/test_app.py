@@ -273,6 +273,9 @@ def test_krea_2_community_includes_the_downloadable_workflow() -> None:
         if item["destination"].startswith("user/default/workflows/")
     )
 
+    # Native subgraphs require the matching modern ComfyUI frontend. The launcher
+    # updates ComfyUI before it downloads and opens this workflow.
+    assert installer["update_comfyui"] is True
     assert workflow_file == {
         "auth": "none",
         "destination": (
