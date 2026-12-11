@@ -17,6 +17,22 @@ const RAPIDCACHE_DEMO_URL = "";
 // Flip to false to show it to everyone; nothing else changes.
 const DEBUG_REPORT_REQUIRES_FAST = true;
 
+// RunPod can publish the pod proxy a little before the launcher API is ready. Keep the
+// first screen in a deliberate startup state instead of turning one transient 404 into
+// a permanent "Catalog unavailable" error.
+const STARTUP_RETRY_LIMIT = Math.max(
+  1,
+  Number(globalThis.__AI1_STARTUP_RETRY_LIMIT ?? 45),
+);
+const STARTUP_RETRY_MS = Math.max(
+  0,
+  Number(globalThis.__AI1_STARTUP_RETRY_MS ?? 1000),
+);
+
+function delay(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 const elements = {
   navLinks: [...document.querySelectorAll("[data-view-target]")],
   views: [...document.querySelectorAll("[data-view]")],
@@ -178,6 +194,7 @@ function renderWorkflows(isBusy = false) {
 
 async function fetchJson(url, options = {}) {
   const response = await fetch(url, {
+    cache: "no-store",
     ...options,
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   });
@@ -188,16 +205,30 @@ async function fetchJson(url, options = {}) {
   return data;
 }
 
-async function loadCatalog() {
-  try {
-    const catalog = await fetchJson("/api/catalog");
-    workflows = catalog.workflows || [];
-    elements.catalogState.textContent = `${workflows.filter((item) => !item.disabled).length} available`;
-    renderWorkflows(false);
-  } catch (error) {
-    elements.catalogState.textContent = "Catalog unavailable";
-    elements.grid.innerHTML = `<p class="job-error">${escapeText(error.message)}</p>`;
+async function loadCatalog({ startup = false } = {}) {
+  const attempts = startup ? STARTUP_RETRY_LIMIT : 1;
+  let lastError = new Error("Catalog unavailable");
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const catalog = await fetchJson("/api/catalog");
+      workflows = catalog.workflows || [];
+      elements.catalogState.textContent = `${workflows.filter((item) => !item.disabled).length} available`;
+      renderWorkflows(false);
+      return true;
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 < attempts) {
+        elements.catalogState.textContent = "Starting AI1...";
+        elements.grid.innerHTML = '<p class="empty-state">Waiting for the pod API and catalog...</p>';
+        await delay(STARTUP_RETRY_MS);
+      }
+    }
   }
+
+  elements.catalogState.textContent = "Catalog unavailable";
+  elements.grid.innerHTML = `<p class="job-error">${escapeText(lastError.message)}</p>`;
+  return false;
 }
 
 async function startWorkflow(workflowId) {
@@ -1102,7 +1133,7 @@ async function initialise() {
   const initialView = VIEW_NAMES.includes(requestedView) ? requestedView : "workflows";
   setUpRapidcacheVideo();
   selectView(initialView, false);
-  await loadCatalog();
+  await loadCatalog({ startup: true });
   try {
     await loadAccount();
   } catch {

@@ -14,6 +14,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +27,7 @@ from fastapi.testclient import TestClient
 os.environ["RUNPOD_POD_ID"] = "test-pod"
 
 launcher_app = importlib.import_module("launcher.app")
+launcher_bootstrap = importlib.import_module("launcher.bootstrap")
 launcher_remote = importlib.import_module("launcher.remote")
 
 # Captured before any fixture can replace it: pin_the_hosts_filesystem swaps this out for
@@ -96,6 +99,28 @@ def catalog_api(body: bytes, status: int = 200, captured: list | None = None):
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_bootstrap_serves_readiness_page_until_launcher_is_ready():
+    server, thread = launcher_bootstrap.start_startup_server(0)
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with urllib.request.urlopen(base_url, timeout=2) as response:
+            page = response.read().decode("utf-8")
+            assert response.status == 200
+            assert response.headers["Cache-Control"] == "no-store"
+        assert "Starting AI1..." in page
+        assert "fetch('/api/health'" in page
+
+        with pytest.raises(urllib.error.HTTPError) as raised:
+            urllib.request.urlopen(f"{base_url}/api/health", timeout=2)
+        assert raised.value.code == 503
+        assert raised.value.headers["Cache-Control"] == "no-store"
+        assert json.loads(raised.value.read()) == {"status": "starting"}
+    finally:
+        launcher_bootstrap.stop_startup_server(server, thread)
+
+    assert not thread.is_alive()
 
 
 class AccountApiStub:
@@ -4191,6 +4216,8 @@ for (const scenario of scenarios) {
     document,
     console,
     Promise,
+    __AI1_STARTUP_RETRY_LIMIT: 1,
+    __AI1_STARTUP_RETRY_MS: 0,
     setTimeout,
     clearTimeout,
     fetch: () => Promise.reject(new Error("offline in tests")),
