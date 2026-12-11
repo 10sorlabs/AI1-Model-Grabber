@@ -226,7 +226,7 @@ def test_health_and_public_catalog() -> None:
         }
 
 
-def test_catalog_contains_installers_but_no_product_workflows() -> None:
+def test_catalog_contains_expected_installers_and_safe_files() -> None:
     catalog = launcher_app.load_catalog()
     enabled = [item for item in catalog["workflows"] if not item.get("disabled")]
 
@@ -249,11 +249,44 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
     for installer in enabled:
         for file_spec in installer["files"]:
             destination = file_spec["destination"].lower()
-            assert not destination.endswith(".json")
-            assert "workflow" not in destination
+            if destination.startswith("user/default/workflows/"):
+                assert installer["id"] == "krea-2-community"
+                assert destination == (
+                    "user/default/workflows/"
+                    "10sorlabs_krea2_image_community_edition.json"
+                )
+            else:
+                assert destination.startswith("models/")
             assert file_spec["size_bytes"] > 0
             assert len(file_spec["sha256"]) == 64
             assert file_spec["auth"] in {"none", "huggingface", "civitai"}
+
+
+
+def test_krea_2_community_includes_the_downloadable_workflow() -> None:
+    catalog = launcher_app.load_catalog()
+    installer = next(
+        item for item in catalog["workflows"] if item["id"] == "krea-2-community"
+    )
+    workflow_file = next(
+        item for item in installer["files"]
+        if item["destination"].startswith("user/default/workflows/")
+    )
+
+    assert workflow_file == {
+        "auth": "none",
+        "destination": (
+            "user/default/workflows/"
+            "10sorLabs_Krea2_Image_Community_Edition.json"
+        ),
+        "name": "10sorLabs_Krea2_Image_Community_Edition.json",
+        "sha256": "253e0dbe18daca204698129e6a1dbfeca9be9999de173458999d7685a30dd7d1",
+        "size_bytes": 35_903,
+        "url": (
+            "https://raw.githubusercontent.com/10sorlabs/AI1-Model-Grabber/"
+            "main/workflows/10sorLabs_Krea2_Image_Community_Edition.json"
+        ),
+    }
 
 
 def test_krqw2_1_installer_matches_the_batch_manifest() -> None:
