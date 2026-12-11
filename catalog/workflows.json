@@ -1,5 +1,5 @@
 {
-  "version": 50,
+  "version": 51,
   "workflows": [
     {
       "accent": "#5271ff",
@@ -560,7 +560,7 @@
     },
     {
       "accent": "#5271ff",
-      "badge": "READY",
+      "badge": "Image edits & Carousels",
       "custom_nodes": [
         {
           "install_requirements": true,
@@ -754,7 +754,7 @@
     },
     {
       "accent": "#6fff52",
-      "badge": "NEW",
+      "badge": "Videos",
       "custom_nodes": [
         {
           "install_requirements": true,
@@ -897,7 +897,7 @@
     },
     {
       "accent": "#ff527d",
-      "badge": "NEW",
+      "badge": "Images",
       "custom_nodes": [
         {
           "install_requirements": true,
@@ -1078,7 +1078,7 @@
     },
     {
       "accent": "#5271ff",
-      "badge": "NEW",
+      "badge": "Movement cloner",
       "custom_nodes": [
         {
           "install_requirements": true,
@@ -1176,7 +1176,7 @@
     },
     {
       "accent": "#5271ff",
-      "badge": "NEW",
+      "badge": "NSFW Images",
       "custom_nodes": [
         {
           "install_requirements": true,
@@ -1303,6 +1303,73 @@
       "model_links": [],
       "title": "KRAST",
       "update_comfyui": true
+    },
+    {
+      "accent": "#5271ff",
+      "badge": "Easy images",
+      "custom_nodes": [
+        {
+          "install_requirements": true,
+          "name": "RES4LYF",
+          "ref": "cb2c312d979b3ab4aaca97a3b70f892f4be554f4",
+          "repo": "https://github.com/ClownsharkBatwing/RES4LYF.git"
+        }
+      ],
+      "description": "Install the selected ComfyUI models and custom nodes for this workflow.",
+      "estimated_size": "Custom setup",
+      "files": [
+        {
+          "auth": "none",
+          "destination": "models/loras/skindetails_krea2_loraholic.safetensors",
+          "name": "skindetails_krea2_loraholic.safetensors",
+          "sha256": "9c8537c435fade7e2251c817d5d66512af0203a1496161a4d9e65af05874148b",
+          "size_bytes": 7203000,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/main/skindetails_krea2_loraholic.safetensors"
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/RealisticSnapshotKrea2V2.safetensors",
+          "name": "RealisticSnapshotKrea2V2.safetensors",
+          "sha256": "bc064297da569e9f25fe362d8210b291093fad5fa4f59ea982fa4f7c4151e2bc",
+          "size_bytes": 1562410304,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/main/RealisticSnapshotKrea2V2.safetensors"
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/10sorLabs_PrettyGirls_LoRA_Krea2.safetensors",
+          "name": "10sorLabs_PrettyGirls_LoRA_Krea2.safetensors",
+          "sha256": "a05b51b298ba7d59fa763a5f82ee5c8d2c2cb0a02e8b66a559decfbccdae83ae",
+          "size_bytes": 469292632,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/main/10sorLabs_PrettyGirls_LoRA_Krea2.safetensors"
+        },
+        {
+          "auth": "none",
+          "destination": "models/diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+          "name": "krea2_turbo_fp8_scaled.safetensors",
+          "sha256": "eb4dd8c612cfd10f64f25b057e6e6bbcb5737c94a7372177e456dbf7579502f1",
+          "size_bytes": 13141730784,
+          "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors"
+        },
+        {
+          "auth": "none",
+          "destination": "models/text_encoders/Qwen-3-VL-4B-Scaled-FP8.safetensors",
+          "name": "Qwen-3-VL-4B-Scaled-FP8.safetensors",
+          "sha256": "35d2897cb1796571616032131f23aabbc85343372cdc7861a560ef3535a4e903",
+          "size_bytes": 6020316384,
+          "url": "https://huggingface.co/hfmaster/models-moved/resolve/5b31b4d168315702592e8ee1130c9b794ca22b1c/qwen3vl/Qwen-3-VL-4B-Scaled-FP8.safetensors"
+        },
+        {
+          "auth": "none",
+          "destination": "models/vae/Qwen_Image-VAE.safetensors",
+          "name": "Qwen_Image-VAE.safetensors",
+          "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+          "size_bytes": 253806246,
+          "url": "https://huggingface.co/QuantStack/Qwen-Image-Edit-GGUF/resolve/5cf642dd2b94af2a558ec06a9dde255c673e1fdf/VAE/Qwen_Image-VAE.safetensors"
+        }
+      ],
+      "id": "krea-2-community",
+      "title": "Krea 2 Community",
+      "update_comfyui": false
     }
   ]
 }
