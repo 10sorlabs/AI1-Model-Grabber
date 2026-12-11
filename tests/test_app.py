@@ -5644,6 +5644,9 @@ def test_the_audit_authenticates_only_hugging_face_clones(monkeypatch) -> None:
     huggingface = audit_script.git_clone_environment(
         "https://huggingface.co/Viggle/Viggle-Remake"
     )
+    huggingface_anonymous = audit_script.git_clone_environment(
+        "https://huggingface.co/Viggle/Viggle-Remake", authenticate=False
+    )
     github = audit_script.git_clone_environment(
         "https://github.com/example/example.git"
     )
@@ -5656,8 +5659,42 @@ def test_the_audit_authenticates_only_hugging_face_clones(monkeypatch) -> None:
     auth_scheme, encoded = huggingface["GIT_CONFIG_VALUE_0"].split(" ", 2)[1:]
     assert auth_scheme == "Basic"
     assert base64.b64decode(encoded).decode("utf-8") == "hf_user:hf_test_only"
+    assert "GIT_CONFIG_VALUE_0" not in huggingface_anonymous
     assert "GIT_CONFIG_VALUE_0" not in github
     assert github["GIT_LFS_SKIP_SMUDGE"] == "1"
+
+
+def test_the_audit_retries_a_public_hugging_face_clone_without_stale_auth(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setenv("HF_TOKEN", "hf_stale_test_token")
+    monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
+    monkeypatch.delenv("GIT_CONFIG_KEY_0", raising=False)
+    monkeypatch.delenv("GIT_CONFIG_VALUE_0", raising=False)
+    clone_environments: list[dict[str, str]] = []
+
+    def fake_run(command, **kwargs):
+        if command[:3] == ["git", "clone", "--quiet"]:
+            clone_environments.append(kwargs["env"])
+            if len(clone_environments) == 1:
+                raise subprocess.CalledProcessError(128, command)
+            checkout = Path(command[-1])
+            checkout.mkdir(parents=True)
+            (checkout / "requirements.txt").write_text("numpy\n", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(audit_script.subprocess, "run", fake_run)
+    requirements = audit_script.requirements_at_ref(
+        "https://huggingface.co/Viggle/Viggle-Remake",
+        "7e5be143702dd53b9154482de673b8519ed2d4d6",
+        tmp_path,
+    )
+
+    assert requirements == "numpy\n"
+    assert clone_environments[0]["GIT_CONFIG_VALUE_0"].startswith(
+        "Authorization: Basic "
+    )
+    assert "GIT_CONFIG_VALUE_0" not in clone_environments[1]
 
 
 def test_aria2_report_lines_drops_paths_without_mangling_aria2s_arithmetic() -> None:

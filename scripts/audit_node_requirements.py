@@ -27,6 +27,7 @@ import argparse
 import base64
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -245,7 +246,7 @@ def pypi_payload(name: str) -> dict | None:
         raise
 
 
-def git_clone_environment(repo: str) -> dict[str, str]:
+def git_clone_environment(repo: str, *, authenticate: bool = True) -> dict[str, str]:
     """Skip model blobs and authenticate Hugging Face without putting tokens in argv."""
     environment = os.environ.copy()
     # The audit reads requirements.txt, never the multi-gigabyte model objects that a
@@ -253,7 +254,7 @@ def git_clone_environment(repo: str) -> dict[str, str]:
     environment["GIT_LFS_SKIP_SMUDGE"] = "1"
     hostname = (urlsplit(repo).hostname or "").lower()
     token = os.getenv("HF_TOKEN", "").strip()
-    if hostname == "huggingface.co" and token:
+    if hostname == "huggingface.co" and token and authenticate:
         try:
             config_index = int(environment.get("GIT_CONFIG_COUNT", "0"))
         except ValueError:
@@ -280,12 +281,28 @@ def requirements_at_ref(repo: str, ref: str, workdir: Path) -> str:
     if (urlsplit(repo).hostname or "").lower() != "huggingface.co":
         clone_command.append("--filter=blob:none")
     clone_command.extend((repo, str(checkout)))
-    subprocess.run(
-        clone_command,
-        check=True,
-        capture_output=True,
-        env=git_clone_environment(repo),
-    )
+    environment = git_clone_environment(repo)
+    try:
+        subprocess.run(
+            clone_command,
+            check=True,
+            capture_output=True,
+            env=environment,
+        )
+    except subprocess.CalledProcessError:
+        hostname = (urlsplit(repo).hostname or "").lower()
+        if hostname != "huggingface.co" or not os.getenv("HF_TOKEN", "").strip():
+            raise
+
+        # A stale/invalid secret must not make a public repository less accessible
+        # than it is anonymously. Private repositories still fail on this second try.
+        shutil.rmtree(checkout, ignore_errors=True)
+        subprocess.run(
+            clone_command,
+            check=True,
+            capture_output=True,
+            env=git_clone_environment(repo, authenticate=False),
+        )
     subprocess.run(
         ["git", "-C", str(checkout), "checkout", "--detach", "--quiet", ref],
         check=True,
