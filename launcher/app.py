@@ -23,7 +23,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr, field_validator
@@ -49,6 +49,11 @@ VIGGLE_REMAKE_INCLUDE = "comfyui/ComfyUI-Viggle-Remake/*"
 VIGGLE_REMAKE_SOURCE_DIR = PurePosixPath("comfyui/ComfyUI-Viggle-Remake")
 COMFYUI_VENV = COMFYUI_DIR / ".venv-cu128"
 COMFYUI_LOCAL_URL = os.getenv("COMFYUI_LOCAL_URL", "http://127.0.0.1:8188").rstrip("/")
+# A one-way latch. Initial readiness is different from an intentional later reboot:
+# RunPod and the bootstrap page must not expose the real launcher before ComfyUI has
+# answered once, but a normal Manager restart must not make the whole container look
+# unhealthy again. The process is single-worker, and duplicate opening probes are safe.
+_INITIAL_COMFYUI_READY = False
 # One spelling, used both to pin `origin` and to ask what master is. Two literals could
 # drift, and a drifted pair compares this pod against a different repository's master -
 # which either skips an update that was needed or never skips at all, silently.
@@ -1923,6 +1928,31 @@ def comfy_ready_timeout() -> float:
         return 1800.0
 
 
+async def initial_comfyui_ready() -> bool:
+    """Whether stock ComfyUI has completed its first start in this container.
+
+    ``ComfyUI/`` appears near the beginning of the stock image's copy, so neither the
+    directory nor the launcher port proves that the service users need is ready.  Latch
+    the first successful API response: later Manager reboots are application work, not a
+    reason for Docker or RunPod to demote an otherwise healthy container.
+    """
+    global _INITIAL_COMFYUI_READY
+    if _INITIAL_COMFYUI_READY:
+        return True
+
+    timeout = httpx.Timeout(connect=1, read=2, write=2, pool=1)
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.get(f"{COMFYUI_LOCAL_URL}/system_stats")
+    except httpx.RequestError:
+        return False
+    if response.status_code != 200:
+        return False
+
+    _INITIAL_COMFYUI_READY = True
+    return True
+
+
 def human_duration(seconds: float) -> str:
     """'47s', '4m12s'. Short enough to sit inside a status message."""
     total = max(0, int(seconds))
@@ -2759,14 +2789,15 @@ class JobController:
                 except Exception as exc:
                     self.add_warning(f"Automatic ComfyUI restart: {exc}")
             warning_count = len(self.state.warnings)
+            incomplete = warning_count > 0
             self.update(
-                status="complete",
-                stage="complete",
+                status="incomplete" if incomplete else "complete",
+                stage="incomplete" if incomplete else "complete",
                 message=(
-                    f"Setup finished with {warning_count} skipped "
-                    f"{'item' if warning_count == 1 else 'items'}. Review the warning"
-                    f"{'' if warning_count == 1 else 's'} below."
-                    if warning_count
+                    f"Setup is incomplete: {warning_count} required "
+                    f"{'step failed' if warning_count == 1 else 'steps failed'}. "
+                    "Review the details below, then retry."
+                    if incomplete
                     else (
                         "Workflow ready. ComfyUI restarted automatically."
                         if self.state.comfy_restarted
@@ -5466,6 +5497,24 @@ class ComfyUIUpdateController:
 
 def mark_comfy_restart_complete() -> None:
     controller.state.restart_required = False
+    controller.state.comfy_restarted = True
+    restart_prefix = "Automatic ComfyUI restart:"
+    had_restart_warning = any(
+        warning.startswith(restart_prefix) for warning in controller.state.warnings
+    )
+    if had_restart_warning:
+        controller.state.warnings = [
+            warning
+            for warning in controller.state.warnings
+            if not warning.startswith(restart_prefix)
+        ]
+        if controller.state.status == "incomplete" and not controller.state.warnings:
+            controller.state.status = "complete"
+            controller.state.stage = "complete"
+            controller.state.message = "Workflow ready. ComfyUI restarted successfully."
+            controller.state.error = None
+            controller.state.completed_at = utc_now()
+    controller.state.updated_at = utc_now()
     for item in custom_node_controller.items.values():
         if item.restart_required:
             item.restart_required = False
@@ -5515,11 +5564,26 @@ app = FastAPI(
 
 
 @app.get("/api/health")
-async def health() -> dict[str, Any]:
+async def health(response: Response) -> dict[str, Any]:
+    comfyui_ready = await initial_comfyui_ready()
+    strict_readiness = os.getenv("AI1_STRICT_STARTUP_READINESS", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    # Compatibility during a rolling image update matters here. Existing images fetch
+    # the latest launcher from GitHub at boot, but their baked Docker health check has a
+    # 20 second start period. Returning 503 to those images would make them unhealthy in
+    # the window between merging this code and publishing the matching image. Only the
+    # new image opts into strict readiness; old images still report "starting" in the
+    # body but retain their historical 200 liveness response.
+    if not comfyui_ready and strict_readiness:
+        response.status_code = 503
     return {
-        "status": "ok",
+        "status": "ok" if comfyui_ready else "starting",
         "catalog": CATALOG_PATH.exists(),
-        "comfyui": COMFYUI_DIR.exists(),
+        "comfyui": comfyui_ready,
     }
 
 

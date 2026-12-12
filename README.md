@@ -26,17 +26,24 @@ The current catalog contains six production installers:
 - KRAST
 - Krea 2 Community
 
-The catalog installs only models, supporting files and custom nodes. Product
-workflow JSON files are deliberately not included.
+The catalog installs models, supporting files and custom nodes. Krea 2 Community
+also places its workflow JSON in ComfyUI's default workflows folder; the other
+product workflow JSON files are not currently bundled.
 
-Each preset continues after an individual model or custom-node failure. Failed
-items are shown as warnings at the end so the remaining downloads and node
-installs are not discarded. Most custom nodes remain pinned to a known commit for reproducibility. The first-party
+Each preset continues after an individual model or custom-node failure so the
+remaining downloads and node installs are not discarded. Because every current
+catalog item is required, any such failure ends as a yellow **Incomplete** result
+instead of a green **Complete** result. A failed automatic restart exposes a retry
+button and a successful retry promotes the result to **Complete**. Most custom nodes
+remain pinned to a known commit for reproducibility. The first-party
 `ComfyUI-10SOR-Regeneration-Gate` is the exception: the KRQW2.1 preset follows
 `main`, fetching the newest commit on each install and using fast-forward-only
 updates without a forced reset. Other custom-node pins are unchanged.
 After every preset installation, ComfyUI is automatically restarted through
 ComfyUI Manager and the launcher waits until port 8188 is ready again.
+The container health check and startup page also wait for a real response from
+ComfyUI before the pod is presented as initially ready; creating the directory is
+not treated as readiness.
 
 ## Custom models
 
