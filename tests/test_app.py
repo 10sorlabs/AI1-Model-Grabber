@@ -645,6 +645,16 @@ def test_real_download_writes_and_verifies_file(tmp_path, monkeypatch) -> None:
         "custom_nodes": [],
     }
     controller = launcher_app.JobController()
+    monkeypatch.setattr(controller, "_wait_for_comfyui", lambda: asyncio.sleep(0))
+
+    class FakeRestartService:
+        async def start(self) -> dict:
+            return {"status": "restarting"}
+
+        async def wait(self) -> dict:
+            return {"status": "ready"}
+
+    monkeypatch.setattr(launcher_app, "comfy_service_controller", FakeRestartService())
     try:
         asyncio.run(controller._run(workflow))
     finally:
@@ -1343,6 +1353,98 @@ def test_comfyui_manager_restart_waits_until_comfyui_is_ready(monkeypatch) -> No
     assert marked_ready == [True]
 
 
+def test_workflow_waits_for_the_service_not_merely_the_comfyui_directory(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    comfy_dir = tmp_path / "ComfyUI"
+    comfy_dir.mkdir()
+    monkeypatch.setattr(launcher_app, "COMFYUI_DIR", comfy_dir)
+    statuses = iter([None, 503, 200])
+    requests = 0
+
+    class Response:
+        def __init__(self, status_code: int) -> None:
+            self.status_code = status_code
+
+    class FakeClient:
+        def __init__(self, **_kwargs) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args) -> None:
+            return None
+
+        async def get(self, url: str):
+            nonlocal requests
+            requests += 1
+            assert url.endswith("/system_stats")
+            status = next(statuses)
+            if status is None:
+                raise launcher_app.httpx.ConnectError("stock copy still running")
+            return Response(status)
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(launcher_app.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(launcher_app.asyncio, "sleep", no_sleep)
+    controller = launcher_app.JobController()
+
+    asyncio.run(controller._wait_for_comfyui())
+
+    assert requests == 3
+    assert "first-time setup" in controller.state.message
+
+
+def test_restart_waits_for_manager_during_a_late_stock_start(monkeypatch) -> None:
+    manager_states = iter([None, 503, 200])
+    ready_states = iter([503, 200])
+    manager_requests = 0
+
+    class Response:
+        def __init__(self, status_code: int) -> None:
+            self.status_code = status_code
+
+    class FakeClient:
+        def __init__(self, **_kwargs) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args) -> None:
+            return None
+
+        async def get(self, url: str):
+            nonlocal manager_requests
+            if url.endswith("/manager/version"):
+                manager_requests += 1
+                status = next(manager_states)
+                if status is None:
+                    raise launcher_app.httpx.ConnectError("not listening yet")
+                return Response(status)
+            return Response(next(ready_states))
+
+        async def post(self, _url: str, **_kwargs):
+            raise launcher_app.httpx.RemoteProtocolError("expected reboot disconnect")
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(launcher_app.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(launcher_app.asyncio, "sleep", no_sleep)
+    service = launcher_app.ComfyServiceController()
+
+    asyncio.run(service._restart())
+
+    assert manager_requests == 3
+    assert service.state.status == "ready"
+    assert service.state.error is None
+
+
 def test_every_real_workflow_automatically_restarts_comfyui(
     monkeypatch,
 ) -> None:
@@ -1883,6 +1985,7 @@ def test_todays_catalog_shape_installs_entirely_over_httpx(tmp_path, monkeypatch
     )
 
     controller = launcher_app.JobController()
+    monkeypatch.setattr(controller, "_wait_for_comfyui", lambda: asyncio.sleep(0))
     try:
         with catalog_api(body) as base:
             monkeypatch.setenv("LCT_API_BASE", base)
@@ -6859,6 +6962,17 @@ def test_the_restart_bound_is_configurable_and_no_longer_two_minutes(monkeypatch
     # A typo in a pod template must not be the reason ComfyUI never comes back.
     monkeypatch.setenv("COMFYUI_RESTART_TIMEOUT", "banana")
     assert launcher_app.restart_timeout() == 300
+
+
+def test_first_start_readiness_allows_slow_shared_volumes(monkeypatch) -> None:
+    monkeypatch.delenv("COMFYUI_READY_TIMEOUT", raising=False)
+    assert launcher_app.comfy_ready_timeout() == 1800
+
+    monkeypatch.setenv("COMFYUI_READY_TIMEOUT", "45")
+    assert launcher_app.comfy_ready_timeout() == 45
+
+    monkeypatch.setenv("COMFYUI_READY_TIMEOUT", "banana")
+    assert launcher_app.comfy_ready_timeout() == 1800
 
 
 def test_the_restart_failure_says_how_long_it_actually_waited(monkeypatch) -> None:

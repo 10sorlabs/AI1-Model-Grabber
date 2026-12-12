@@ -1908,6 +1908,21 @@ def restart_timeout() -> float:
         return 300.0
 
 
+def comfy_ready_timeout() -> float:
+    """How long a first-start install may wait for the stock ComfyUI service.
+
+    The RunPod base image creates ``ComfyUI/`` before it copies the baked tree and
+    creates the venv.  A directory check therefore becomes true near the *start* of
+    first-time setup, not at the end.  On a shared volume that setup has taken sixteen
+    minutes in a real pod, so the former 600 second default both raced the copy and was
+    too short for the thing it meant to bound.
+    """
+    try:
+        return float(os.getenv("COMFYUI_READY_TIMEOUT", "") or 1800)
+    except ValueError:
+        return 1800.0
+
+
 def human_duration(seconds: float) -> str:
     """'47s', '4m12s'. Short enough to sit inside a status message."""
     total = max(0, int(seconds))
@@ -2582,15 +2597,37 @@ class ComfyServiceController:
         except httpx.RequestError:
             return False
 
+    async def _wait_for_manager(self, client: httpx.AsyncClient, bound: float) -> None:
+        """Wait through a stock first start instead of turning it into a restart error."""
+        started = time.monotonic()
+        while True:
+            try:
+                response = await client.get(f"{COMFYUI_LOCAL_URL}/manager/version")
+                if response.status_code == 200:
+                    return
+            except httpx.RequestError:
+                pass
+
+            elapsed = time.monotonic() - started
+            if elapsed >= bound:
+                raise RuntimeError(
+                    "ComfyUI Manager did not become available before the restart "
+                    f"(waited {elapsed:.0f}s)."
+                )
+            self.update(
+                message=(
+                    "Waiting for ComfyUI to finish starting before the automatic "
+                    f"restart… {human_duration(elapsed)}"
+                )
+            )
+            await asyncio.sleep(1)
+
     async def _restart(self) -> None:
         timeout = httpx.Timeout(connect=3, read=5, write=5, pool=3)
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
-                manager = await client.get(f"{COMFYUI_LOCAL_URL}/manager/version")
-                if manager.status_code != 200:
-                    raise RuntimeError(
-                        "ComfyUI Manager is unavailable, so ComfyUI could not be restarted."
-                    )
+                bound = restart_timeout()
+                await self._wait_for_manager(client, bound)
 
                 try:
                     response = await client.post(
@@ -2605,7 +2642,6 @@ class ComfyServiceController:
                     # A successful reboot normally closes the current HTTP connection.
                     pass
 
-                bound = restart_timeout()
                 started = time.monotonic()
                 saw_offline = False
                 while time.monotonic() - started < bound:
@@ -2800,17 +2836,34 @@ class JobController:
             await asyncio.sleep(duration / steps)
 
     async def _wait_for_comfyui(self) -> None:
-        timeout = int(os.getenv("COMFYUI_READY_TIMEOUT", "600"))
+        timeout = comfy_ready_timeout()
         started = time.monotonic()
-        while not COMFYUI_DIR.exists():
-            self.check_cancelled()
-            if time.monotonic() - started > timeout:
-                raise RuntimeError("ComfyUI did not become ready in time.")
-            self.update(
-                stage="preparing",
-                message="Waiting for the stock ComfyUI setup…",
-            )
-            await asyncio.sleep(1)
+        request_timeout = httpx.Timeout(connect=2, read=5, write=5, pool=2)
+        async with httpx.AsyncClient(timeout=request_timeout) as client:
+            while True:
+                self.check_cancelled()
+                if COMFYUI_DIR.exists():
+                    try:
+                        response = await client.get(f"{COMFYUI_LOCAL_URL}/system_stats")
+                        if response.status_code == 200:
+                            return
+                    except httpx.RequestError:
+                        pass
+
+                elapsed = time.monotonic() - started
+                if elapsed >= timeout:
+                    raise RuntimeError(
+                        "Stock ComfyUI did not finish first-time setup "
+                        f"within {timeout:.0f}s (waited {elapsed:.0f}s)."
+                    )
+                self.update(
+                    stage="preparing",
+                    message=(
+                        "Waiting for stock ComfyUI to finish first-time setup… "
+                        f"{human_duration(elapsed)}"
+                    ),
+                )
+                await asyncio.sleep(1)
 
     async def _git_head_sha(self) -> str:
         """The commit ComfyUI is checked out at, or "" if that cannot be established.
