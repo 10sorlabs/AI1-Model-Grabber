@@ -19,6 +19,7 @@ import urllib.request
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -315,6 +316,58 @@ def test_krea_2_community_includes_the_downloadable_workflow() -> None:
             "main/workflows/10sorLabs_Krea2_Image_Community_Edition.json"
         ),
     }
+
+
+def test_catalog_never_contains_permanent_credentials_in_urls() -> None:
+    catalog = json.loads(launcher_app.CATALOG_PATH.read_text(encoding="utf-8"))
+    forbidden = {"token", "access_token", "api_key"}
+
+    for workflow in catalog["workflows"]:
+        for file_spec in workflow.get("files", []):
+            query_names = {
+                name.lower()
+                for name, _value in parse_qsl(
+                    urlsplit(file_spec["url"]).query, keep_blank_values=True
+                )
+            }
+            assert query_names.isdisjoint(forbidden), file_spec["name"]
+
+
+def test_catalog_validation_rejects_permanent_credentials_in_urls() -> None:
+    with pytest.raises(RuntimeError, match="permanent credential"):
+        launcher_app._validate_catalog(
+            {
+                "workflows": [
+                    {
+                        "id": "credential-leak",
+                        "files": [
+                            {
+                                "name": "private model",
+                                "url": "https://models.example/file?token=secret",
+                            }
+                        ],
+                    }
+                ]
+            }
+        )
+
+
+def test_published_image_never_bakes_model_host_credentials() -> None:
+    root = Path(__file__).resolve().parents[1]
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    publish_workflow = (
+        root / ".github" / "workflows" / "docker-publish.yml"
+    ).read_text(encoding="utf-8")
+
+    for forbidden in (
+        "/opt/10sorlabs/secrets",
+        "hf_download_token",
+        "civitai_download_token",
+        "REQUIRE_HF_DOWNLOAD_TOKEN",
+        "REQUIRE_CIVITAI_DOWNLOAD_TOKEN",
+    ):
+        assert forbidden not in dockerfile
+        assert forbidden not in publish_workflow
 
 
 def test_krqw2_1_installer_matches_the_batch_manifest() -> None:

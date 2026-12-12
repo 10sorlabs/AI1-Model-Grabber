@@ -1,5 +1,5 @@
 {
-  "version": 54,
+  "version": 55,
   "workflows": [
     {
       "accent": "#5271ff",
@@ -221,36 +221,36 @@
           "url": "https://huggingface.co/Kijai/MiniMax-H3-TAE/resolve/main/vae_approx/taeh3.safetensors"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/diffusion_models/10Eros_Max_h3_8stepTURBO_beta7.safetensors",
           "name": "10Eros_Max_h3_8stepTURBO_beta7.safetensors",
           "sha256": "b1361691a953ff7623e5dc628a76e338d592da12e3c9d5652cecb7eeaaa4aa94",
           "size_bytes": 40222934448,
-          "url": "https://civitai.red/api/download/models/3429412?fileId=3330999&token=fdbb802d4a22b22939cdc61b422acc69&utm_source=chatgpt.com"
+          "url": "https://civitai.com/api/download/models/3429412?fileId=3330999"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/H3_VBVR_Pro-V2.safetensors",
           "name": "H3_VBVR_Pro-V2.safetensors",
           "sha256": "cb3e9f2e395f63e0325213c0b802f26e6d4b6b1caf3f714a969b9aa56242bccb",
           "size_bytes": 1240538680,
-          "url": "\thttps://civitai.red/api/download/models/3449495?fileId=3349187&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3449495?fileId=3349187"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/diffusion_models/h3_Better_NSFW_Motion_V1.safetensors",
           "name": "h3_Better_NSFW_Motion_V1.safetensors",
           "sha256": "15615bf5aef77b974dba6cd109c547fb8a9a5d36a68fd38b3bd3578e59d3545a",
           "size_bytes": 298261888,
-          "url": "https://civitai.red/api/download/models/3257589?fileId=3140780&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3257589?fileId=3140780"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/diffusion_models/PlagueKind-tiddies-realismslider.safetensors",
           "name": "PlagueKind-tiddies-realismslider.safetensors",
           "sha256": "e5c8c275af58663a664ad2922cc10a248bff70b941043375d2c82d9cc55b7030",
           "size_bytes": 77580824,
-          "url": "https://civitai.red/api/download/models/3229050?fileId=3111384&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3229050?fileId=3111384"
         }
       ],
       "id": "minimax-h3-v2",
@@ -332,84 +332,84 @@
           "url": "https://huggingface.co/AlperKTS/Krea2_FP8/resolve/main/qwen3vl_4b_fp8_scaled.safetensors"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/nsfw_helper_slider_loraholic.safetensors",
           "name": "nsfw_helper_slider_loraholic.safetensors",
           "sha256": "0278852130a587a6001a904a890474e3b5c04fcd715c0be62870d2eb2b2279c9",
           "size_bytes": 14345576,
-          "url": "https://civitai.red/api/download/models/3130045?fileId=3010584&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3130045?fileId=3010584"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/phone_photography_2025_krea2.safetensors",
           "name": "phone_photography_2025_krea2.safetensors",
           "sha256": "fd1052897277f2cc43d7fbcb081026a031a259c7e408efa51b507b1b82ec1126",
           "size_bytes": 228588904,
-          "url": "https://civitai.red/api/download/models/3123277?fileId=3003694&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3123277?fileId=3003694"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/PAWGK2.2.safetensors",
           "name": "PAWGK2.2.safetensors",
           "sha256": "21a5949f957a0d9ff5719283224f91c1f7382b13733da4858d2c3ec03bc336a0",
           "size_bytes": 228588904,
-          "url": "https://civitai.red/api/download/models/3216551?fileId=3098361&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3216551?fileId=3098361"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/snofs_krea_v1_6.safetensors",
           "name": "snofs_krea_v1_6.safetensors",
           "sha256": "fb6448cadf5293b33b02d650974f6d94280f48315b237198876f0b6a75674f08",
           "size_bytes": 1562410216,
-          "url": "https://civitai.red/api/download/models/3446779?fileId=3345891&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3446779?fileId=3345891"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/diffusion_models/gonzaLomoKrea2_v40_fp8.safetensors",
           "name": "gonzaLomoKrea2_v40_fp8.safetensors",
           "sha256": "e4385e1f347e78027dcb7f655dc4966a953bfe814a0257f81f5106fdf5e8680b",
           "size_bytes": 12820129124,
-          "url": "https://civitai.red/api/download/models/3245099?fileId=3128457&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3245099?fileId=3128457"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/RealisticSnapshotKrea2V2.safetensors",
           "name": "RealisticSnapshotKrea2V2.safetensors",
           "sha256": "bc064297da569e9f25fe362d8210b291093fad5fa4f59ea982fa4f7c4151e2bc",
           "size_bytes": 1562410304,
-          "url": "https://civitai.red/api/download/models/3371723?fileId=3260432&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3371723?fileId=3260432"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/krea-smartphone-photo-slider.safetensors",
           "name": "krea-smartphone-photo-slider.safetensors",
           "sha256": "6468a57747ee8953036aedc28eba2034ad6355789151f4f85ef63260ed3fa2ce",
           "size_bytes": 28627768,
-          "url": "https://civitai.red/api/download/models/3151907?fileId=3032561&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3151907?fileId=3032561"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/realism_engine_krea2_v3.1.safetensors",
           "name": "realism_engine_krea2_v3.1.safetensors",
           "sha256": "a6712629445a2e91a616568e82befa8c8c7518e891a0f7c9918138634b5b54a5",
           "size_bytes": 1562410296,
-          "url": "https://civitai.red/api/download/models/3109006?fileId=2988982&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3109006?fileId=2988982"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/AltGirlKreaV1.5.safetensors",
           "name": "AltGirlKreaV1.5.safetensors",
           "sha256": "56745739363f383d494cf1b5a099b66643cffcd9d2688d7a90a6ac1866889d58",
           "size_bytes": 228587784,
-          "url": "https://civitai.red/api/download/models/3198266?fileId=3079351&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3198266?fileId=3079351"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/latent_upscale_models/Kurvy_Krea_2_V1.safetensors",
           "name": "Kurvy_Krea_2_V1.safetensors",
           "sha256": "8daddbb6a9cb035ca4e5866aef60faf84cd3f64f6d6f32eee54b3b360ec06996",
           "size_bytes": 1562410400,
-          "url": "https://civitai.red/api/download/models/3305243?fileId=3190258&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3305243?fileId=3190258"
         },
         {
           "auth": "none",
@@ -583,52 +583,52 @@
       "estimated_size": "Custom setup",
       "files": [
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/diffusion_models/Krast-Raw-bf16.safetensors",
           "name": "Krast-Raw-bf16.safetensors",
           "sha256": "3b2c89871d08bb13e8bf166edb9fd2e23c1349b9b48a0e1cad095f3f03a03335",
           "size_bytes": 25640200576,
-          "url": "https://civitai.red/api/download/models/3157041?fileId=3038186&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3157041?fileId=3038186"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/text_encoders/qwen3vl_4b_instruct_heretic_7refusal_int8_convrot.safetensors",
           "name": "qwen3vl_4b_instruct_heretic_7refusal_int8_convrot.safetensors",
           "sha256": "e2ec7cf7f166ee6927144787a153ef02ea41f1f56c62878af68d7b5db59eae36",
           "size_bytes": 5246908680,
-          "url": "https://civitai.red/api/download/models/3099765?fileId=2979509&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3099765?fileId=2979509"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/lenovo_krea2.safetensors",
           "name": "lenovo_krea2.safetensors",
           "sha256": "6967840059e54d0ca6771ae00acdc5979266f761175a8c9380f23f1a3723e9a2",
           "size_bytes": 114324736,
-          "url": "https://civitai.red/api/download/models/3075606?fileId=2954661&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3075606?fileId=2954661"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/RealisticSnapshotKrea2V2.safetensors",
           "name": "RealisticSnapshotKrea2V2.safetensors",
           "sha256": "bc064297da569e9f25fe362d8210b291093fad5fa4f59ea982fa4f7c4151e2bc",
           "size_bytes": 1562410304,
-          "url": "https://civitai.red/api/download/models/3371723?fileId=3260432&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3371723?fileId=3260432"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/(Krea 2) 8-Step Turbo Distill Rank 256 V2026.1.safetensors",
           "name": "(Krea 2) 8-Step Turbo Distill Rank 256 V2026.1.safetensors",
           "sha256": "ca178303453e1152d0e08a36240509b4711c3ccb7596915a20e910c973dd42ae",
           "size_bytes": 1872209738,
-          "url": "https://civitai.com/api/download/models/3089600?fileId=2969169&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3089600?fileId=2969169"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/Krea2-realism-V2.safetensors",
           "name": "Krea2-realism-V2.safetensors",
           "sha256": "fb0048ce3340adc2842ccfcc1a9a61a9773b6628b01ae5a2e139ca9c679e715d",
           "size_bytes": 1562410344,
-          "url": "https://civitai.red/api/download/models/3090634?fileId=2970148&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3090634?fileId=2970148"
         },
         {
           "auth": "none",
@@ -639,28 +639,28 @@
           "url": "https://huggingface.co/wangkanai/wan21-vae/resolve/main/vae/wan/wan21-vae.safetensors?download=true"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/snofs_krea_v1_6.safetensors",
           "name": "snofs_krea_v1_6.safetensors",
           "sha256": "fb6448cadf5293b33b02d650974f6d94280f48315b237198876f0b6a75674f08",
           "size_bytes": 1562410216,
-          "url": "https://civitai.red/api/download/models/3446779?fileId=3345891&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3446779?fileId=3345891"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/breast_size_v2_krea2_loraholic.safetensors",
           "name": "breast_size_v2_krea2_loraholic.safetensors",
           "sha256": "24c2acd5d3bf88920a084984099928c85ed17c985d914b8ceb19a1731aafd07f",
           "size_bytes": 35769968,
-          "url": "https://civitai.red/api/download/models/3131773?fileId=3012392&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3131773?fileId=3012392"
         },
         {
-          "auth": "none",
+          "auth": "civitai",
           "destination": "models/loras/ass_v2_krea2_loraholic.safetensors",
           "name": "ass_v2_krea2_loraholic.safetensors",
           "sha256": "06be93ed343ba85622819f931015c9c6910034cef81208c308fba03590e7ae42",
           "size_bytes": 50051752,
-          "url": "https://civitai.red/api/download/models/3207249?fileId=3089257&token=f7090e2b4aa459516413d7c017ee6f9a"
+          "url": "https://civitai.com/api/download/models/3207249?fileId=3089257"
         }
       ],
       "id": "krast",
