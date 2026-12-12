@@ -617,6 +617,24 @@ def _validate_catalog(data: dict[str, Any]) -> None:
                 "ComfyUI-Manager security changes are restricted to MiniMax H3 V2."
             )
 
+        files = workflow.get("files", [])
+        if not isinstance(files, list):
+            raise RuntimeError(f"Workflow {workflow_id} files must be a list.")
+        for file_spec in files:
+            if not isinstance(file_spec, dict):
+                raise RuntimeError(f"Workflow {workflow_id} has an invalid file entry.")
+            source_url = str(file_spec.get("url", "")).strip()
+            query_names = {
+                name.lower()
+                for name, _value in parse_qsl(
+                    urlsplit(source_url).query, keep_blank_values=True
+                )
+            }
+            if query_names.intersection({"token", "access_token", "api_key"}):
+                raise RuntimeError(
+                    f"Workflow {workflow_id} contains a permanent credential in a download URL."
+                )
+
         links = workflow.get("model_links", [])
         if not isinstance(links, list):
             raise RuntimeError(f"Workflow {workflow_id} model_links must be a list.")

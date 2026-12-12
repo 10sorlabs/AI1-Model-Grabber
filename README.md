@@ -80,11 +80,10 @@ https://POD_ID-8888.proxy.runpod.net
 ```
 
 Set `JUPYTER_PASSWORD` in the RunPod template before exposing JupyterLab.
-Set `HF_TOKEN` when using Dataset Generator or Image Edit, and make sure the
-token's account has accepted the applicable Hugging Face model licenses.
-Images published by the project's GitHub Actions workflow include the dedicated
-`HF_TOKEN` and `CIVITAI_TOKEN` repository secrets as baked download credentials.
-Runtime token environment variables always take precedence over the baked files.
+Template users do not need Hugging Face or CivitAI credentials. RapidCache issues
+short-lived R2 download URLs from the trusted service, including for the standard
+tier; fast uses parallel ranges and standard stays single-stream. The image and
+catalog never contain permanent model-host credentials.
 
 ## Remote UI updates
 
@@ -222,21 +221,11 @@ Do not treat a token supplied to a user-controlled pod as secret. A person with
 Jupyter, SSH or container access can inspect the environment, filesystem and
 running processes. Never commit tokens to GitHub.
 
-The automated publishing workflow deliberately places the dedicated,
-fine-grained `HF_TOKEN` and `CIVITAI_TOKEN` Actions secrets in the final image so
-public template users do not need to configure either service themselves. This
-keeps the credentials out of source control and build logs, but it does not make
-them secret from anyone who can pull or inspect the final image. Treat those
-tokens as public, narrowly scoped and disposable.
-
-For production gated models, prefer one of:
-
-1. Bake distributable model files into independent Docker layers.
-2. Require each pod owner to provide a fine-grained read-only token.
-3. Issue short-lived download URLs from a separate trusted service.
-
-The launcher supports `HF_TOKEN` and `CIVITAI_TOKEN` for controlled/private use,
-but it cannot hide those values from the owner of the pod.
+Production templates use short-lived RapidCache/R2 URLs. Permanent model-host
+credentials must never be committed, embedded in catalog URLs or copied into a
+Docker layer. The launcher still supports runtime `HF_TOKEN` and `CIVITAI_TOKEN`
+for controlled/private development, but public templates must not depend on them
+and the launcher cannot hide them from the owner of a pod.
 
 ## Local launcher development
 
