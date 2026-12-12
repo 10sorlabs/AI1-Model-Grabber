@@ -914,6 +914,10 @@ h1 {
   border-color: var(--accent-line);
 }
 
+.job-panel.is-incomplete {
+  border-color: var(--warning-line);
+}
+
 .job-panel.is-error {
   border-color: var(--danger-line);
 }
@@ -960,6 +964,10 @@ h1 {
   color: #7ee0c0;
 }
 
+.job-panel[data-stage="incomplete"] .job-kicker {
+  color: var(--warning);
+}
+
 .job-panel[data-stage="error"] .job-kicker,
 .job-panel[data-stage="cancelled"] .job-kicker {
   color: var(--danger-text);
@@ -971,6 +979,10 @@ h1 {
 
 .job-panel[data-stage="complete"] .progress-fill {
   background: linear-gradient(90deg, #4fd1a5, #7ee0c0);
+}
+
+.job-panel[data-stage="incomplete"] .progress-fill {
+  background: linear-gradient(90deg, #d6a53f, var(--warning));
 }
 
 .job-panel[data-stage="error"] .progress-fill,

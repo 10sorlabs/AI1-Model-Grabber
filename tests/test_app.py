@@ -40,8 +40,10 @@ probe_block_accounting = launcher_app._probe_block_accounting
 def reset_remote_catalog_state():
     """The catalog cache and its one-shot log flags outlive a single test."""
     launcher_remote._reset_state()
+    launcher_app._INITIAL_COMFYUI_READY = False
     yield
     launcher_remote._reset_state()
+    launcher_app._INITIAL_COMFYUI_READY = False
 
 
 @pytest.fixture(autouse=True)
@@ -230,11 +232,16 @@ def download_one_file(controller, file_spec: dict, known_total: int = 0) -> int:
     return asyncio.run(runner())
 
 
-def test_health_and_public_catalog() -> None:
+def test_health_and_public_catalog(monkeypatch) -> None:
+    async def ready() -> bool:
+        return True
+
+    monkeypatch.setattr(launcher_app, "initial_comfyui_ready", ready)
     with TestClient(launcher_app.app) as client:
         health = client.get("/api/health")
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
+        assert health.json()["comfyui"] is True
 
         response = client.get("/api/catalog")
         assert response.status_code == 200
@@ -250,6 +257,70 @@ def test_health_and_public_catalog() -> None:
             "default_minutes": 14,
             "rapidcache_minutes": 2,
         }
+
+
+def test_health_stays_starting_until_real_comfyui_is_ready(monkeypatch) -> None:
+    async def not_ready() -> bool:
+        return False
+
+    monkeypatch.setattr(launcher_app, "initial_comfyui_ready", not_ready)
+    monkeypatch.setenv("AI1_STRICT_STARTUP_READINESS", "1")
+    with TestClient(launcher_app.app) as client:
+        health = client.get("/api/health")
+
+    assert health.status_code == 503
+    assert health.json() == {
+        "status": "starting",
+        "catalog": True,
+        "comfyui": False,
+    }
+
+
+def test_old_image_keeps_liveness_during_readiness_rollout(monkeypatch) -> None:
+    async def not_ready() -> bool:
+        return False
+
+    monkeypatch.setattr(launcher_app, "initial_comfyui_ready", not_ready)
+    monkeypatch.delenv("AI1_STRICT_STARTUP_READINESS", raising=False)
+    with TestClient(launcher_app.app) as client:
+        health = client.get("/api/health")
+
+    assert health.status_code == 200
+    assert health.json()["status"] == "starting"
+    assert health.json()["comfyui"] is False
+
+
+def test_initial_comfyui_readiness_latches_first_success(monkeypatch) -> None:
+    statuses = iter([503, 200])
+    requests = 0
+
+    class Response:
+        def __init__(self, status_code: int) -> None:
+            self.status_code = status_code
+
+    class FakeClient:
+        def __init__(self, **_kwargs) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args) -> None:
+            return None
+
+        async def get(self, url: str):
+            nonlocal requests
+            requests += 1
+            assert url.endswith("/system_stats")
+            return Response(next(statuses))
+
+    monkeypatch.setattr(launcher_app.httpx, "AsyncClient", FakeClient)
+
+    assert asyncio.run(launcher_app.initial_comfyui_ready()) is False
+    assert asyncio.run(launcher_app.initial_comfyui_ready()) is True
+    # A later intentional Manager reboot must not demote container health.
+    assert asyncio.run(launcher_app.initial_comfyui_ready()) is True
+    assert requests == 2
 
 
 def test_catalog_contains_expected_installers_and_safe_files() -> None:
@@ -381,6 +452,12 @@ def test_image_bakes_one_pinned_dependency_complete_comfyui_runtime() -> None:
     assert 'reset --hard "${COMFYUI_REF}"' in dockerfile
     assert "-r /opt/comfyui-baked/requirements.txt" in dockerfile
     assert dockerfile.count('rev-parse HEAD)" = "${COMFYUI_REF}"') == 2
+    assert dockerfile.index("ARG IMAGE_VERSION=dev") > dockerfile.index(
+        "git -C /opt/comfyui-baked gc --prune=now"
+    )
+    assert "AI1_STRICT_STARTUP_READINESS=1" in dockerfile
+    assert "--start-period=30m" in dockerfile
+    assert "http://127.0.0.1:3000/api/health" in dockerfile
 
 
 def test_krqw2_1_installer_matches_the_batch_manifest() -> None:
@@ -1250,7 +1327,7 @@ def test_workflow_skips_failed_custom_node_and_continues(
     ]
 
 
-def test_workflow_skips_failed_model_and_finishes_with_warning(monkeypatch) -> None:
+def test_workflow_continues_after_failed_model_but_finishes_incomplete(monkeypatch) -> None:
     controller = launcher_app.JobController()
     attempted: list[str] = []
 
@@ -1309,12 +1386,37 @@ def test_workflow_skips_failed_model_and_finishes_with_warning(monkeypatch) -> N
     )
 
     assert attempted == ["Broken model", "Working model"]
-    assert controller.state.status == "complete"
+    assert controller.state.status == "incomplete"
+    assert controller.state.stage == "incomplete"
     assert controller.state.percent == 100
     assert controller.state.warnings == [
         "Broken model: simulated download failure",
     ]
-    assert "1 skipped item" in controller.state.message
+    assert "1 required step failed" in controller.state.message
+
+
+def test_successful_manual_restart_recovers_restart_only_incomplete_result(
+    monkeypatch,
+) -> None:
+    controller = launcher_app.JobController()
+    controller.state = launcher_app.JobState(
+        status="incomplete",
+        stage="incomplete",
+        message="Setup is incomplete",
+        warnings=["Automatic ComfyUI restart: All connection attempts failed"],
+        restart_required=True,
+        comfy_restarted=False,
+    )
+    monkeypatch.setattr(launcher_app, "controller", controller)
+
+    launcher_app.mark_comfy_restart_complete()
+
+    assert controller.state.status == "complete"
+    assert controller.state.stage == "complete"
+    assert controller.state.warnings == []
+    assert controller.state.restart_required is False
+    assert controller.state.comfy_restarted is True
+    assert controller.state.message == "Workflow ready. ComfyUI restarted successfully."
 
 
 def test_comfyui_manager_restart_waits_until_comfyui_is_ready(monkeypatch) -> None:
@@ -4292,6 +4394,18 @@ def test_every_element_app_js_reaches_for_exists_in_the_markup() -> None:
     # used unguarded on every updatePanel.
     assert 'querySelector("#job-panel .progress-track")' in js
     assert "progress-track" in markup.classes_in_job_panel
+
+
+def test_incomplete_workflow_is_not_rendered_as_ready() -> None:
+    js = static_file("app.js")
+    css = static_file("styles.css")
+    html = static_file("index.html")
+
+    assert 'status.status === "incomplete"' in js
+    assert "Required steps that failed" in js
+    assert "is-incomplete" in js
+    assert '.job-panel[data-stage="incomplete"]' in css
+    assert "final ComfyUI restart failed" in html
 
 
 def test_every_view_target_has_a_view_and_appears_in_view_names() -> None:

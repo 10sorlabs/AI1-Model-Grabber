@@ -277,11 +277,12 @@ function ratePhase(status) {
 function updatePanel(status) {
   const percent = Math.max(0, Math.min(100, Number(status.percent || 0)));
   const isComplete = status.status === "complete";
+  const isIncomplete = status.status === "incomplete";
   const isError = status.status === "error";
   const isRunning = runningStates.has(status.status);
 
   elements.panel.hidden = status.status === "idle";
-  elements.panel.className = `job-panel${isComplete ? " is-complete" : ""}${isError ? " is-error" : ""}`;
+  elements.panel.className = `job-panel${isComplete ? " is-complete" : ""}${isIncomplete ? " is-incomplete" : ""}${isError ? " is-error" : ""}`;
   // Always set, never conditionally: a stale stage would keep its colour after the
   // panel moved on. className is reassigned above, so this has to be an attribute.
   elements.panel.dataset.stage = String(status.stage || status.status || "idle");
@@ -331,7 +332,7 @@ function updatePanel(status) {
 
   const warnings = Array.isArray(status.warnings) ? status.warnings : [];
   elements.warnings.innerHTML = warnings.length
-    ? `<strong>Skipped items</strong><ul>${warnings
+    ? `<strong>Required steps that failed</strong><ul>${warnings
         .map((warning) => `<li>${escapeText(warning)}</li>`)
         .join("")}</ul>`
     : "";
@@ -339,13 +340,13 @@ function updatePanel(status) {
   elements.error.textContent = status.error || "";
   elements.error.hidden = !status.error;
   elements.cancel.hidden = !isRunning;
-  elements.restart.hidden = !(isComplete && status.restart_required);
+  elements.restart.hidden = !((isComplete || isIncomplete) && status.restart_required);
   elements.comfy.hidden = !isComplete;
   if (isComplete) {
     elements.comfy.href = comfyUrl(status.comfy_url);
   }
 
-  activeWorkflowId = isRunning || isComplete ? status.workflow_id : null;
+  activeWorkflowId = isRunning || isComplete || isIncomplete ? status.workflow_id : null;
   renderWorkflows(isRunning);
 }
 

@@ -3,13 +3,7 @@
 ARG RUNPOD_COMFY_IMAGE=runpod/comfyui@sha256:7078f94dbe28d079c487c245dc3524443e2c6225a6208a1fff8c7a652c1b3a40
 FROM ${RUNPOD_COMFY_IMAGE}
 
-ARG IMAGE_VERSION=dev
 ARG COMFYUI_REF=be34b49236c3ff049328c9c10582f6e5e3cb8126
-
-LABEL org.opencontainers.image.title="10sorLabs ComfyUI Workflow Launcher" \
-      org.opencontainers.image.description="Stock RunPod ComfyUI plus the remotely updateable 10sorLabs Model Grabber" \
-      org.opencontainers.image.source="https://github.com/10sorlabs/AI1-Model-Grabber" \
-      org.opencontainers.image.version="${IMAGE_VERSION}"
 
 USER root
 # LCT_API_BASE is what makes the image work with no configuration. remote._api_base()
@@ -24,6 +18,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LAUNCHER_GITHUB_REF=main \
     LCT_API_BASE=https://rapidcache.10sorlabs.com \
     COMFYUI_DIR=/workspace/runpod-slim/ComfyUI \
+    AI1_STRICT_STARTUP_READINESS=1 \
     BAKED_COMFYUI_REF=${COMFYUI_REF}
 
 WORKDIR /opt/10sorlabs
@@ -163,11 +158,24 @@ COPY catalog/ /opt/10sorlabs/catalog/
 COPY docker/entrypoint.sh /start.sh
 RUN chmod +x /start.sh
 
+# A tag changes on every test and production publish, but it changes no filesystem
+# contents. Keep its ARG and label after every expensive filesystem layer so changing
+# only the tag cannot invalidate the pinned ComfyUI, dependency, or dlib build cache.
+ARG IMAGE_VERSION=dev
+LABEL org.opencontainers.image.title="10sorLabs ComfyUI Workflow Launcher" \
+      org.opencontainers.image.description="Stock RunPod ComfyUI plus the remotely updateable 10sorLabs Model Grabber" \
+      org.opencontainers.image.source="https://github.com/10sorlabs/AI1-Model-Grabber" \
+      org.opencontainers.image.version="${IMAGE_VERSION}"
+
 WORKDIR /workspace/runpod-slim
 
 EXPOSE 3000 8188 8888
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+# The launcher starts in seconds; the stock image may need many minutes to copy the baked
+# tree and create its venv on shared storage. /api/health stays at 503 until ComfyUI has
+# answered once, and failures during this start period must not mark a healthy first boot
+# unhealthy. A successful probe still promotes the container immediately.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30m --retries=3 \
   CMD curl --fail --silent http://127.0.0.1:3000/api/health || exit 1
 
 ENTRYPOINT ["/start.sh"]
