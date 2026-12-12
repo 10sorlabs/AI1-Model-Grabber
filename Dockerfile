@@ -4,6 +4,7 @@ ARG RUNPOD_COMFY_IMAGE=runpod/comfyui@sha256:7078f94dbe28d079c487c245dc3524443e2
 FROM ${RUNPOD_COMFY_IMAGE}
 
 ARG IMAGE_VERSION=dev
+ARG COMFYUI_REF=be34b49236c3ff049328c9c10582f6e5e3cb8126
 
 LABEL org.opencontainers.image.title="10sorLabs ComfyUI Workflow Launcher" \
       org.opencontainers.image.description="Stock RunPod ComfyUI plus the remotely updateable 10sorLabs Model Grabber" \
@@ -22,13 +23,24 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LAUNCHER_GITHUB_REPO=10sorlabs/AI1-Model-Grabber \
     LAUNCHER_GITHUB_REF=main \
     LCT_API_BASE=https://rapidcache.10sorlabs.com \
-    COMFYUI_DIR=/workspace/runpod-slim/ComfyUI
+    COMFYUI_DIR=/workspace/runpod-slim/ComfyUI \
+    BAKED_COMFYUI_REF=${COMFYUI_REF}
 
 WORKDIR /opt/10sorlabs
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends aria2 \
  && rm -rf /var/lib/apt/lists/*
+
+# The pinned RunPod base contains an older ComfyUI checkout. Updating it during a
+# customer's template install used to add a five-minute pip phase and modified the same
+# tree that the stock first-start process could still be copying. Bake one reviewed
+# revision instead. The explicit Force update action can still move to upstream master.
+RUN set -eu; \
+    git -C /opt/comfyui-baked remote set-url origin https://github.com/Comfy-Org/ComfyUI.git; \
+    git -C /opt/comfyui-baked fetch --depth=1 origin "${COMFYUI_REF}"; \
+    git -C /opt/comfyui-baked reset --hard "${COMFYUI_REF}"; \
+    test "$(git -C /opt/comfyui-baked rev-parse HEAD)" = "${COMFYUI_REF}"
 
 COPY requirements-launcher.txt /tmp/requirements-launcher.txt
 RUN python3.12 -m pip install \
@@ -65,6 +77,11 @@ RUN set -eu; \
       > /tmp/constraints.txt; \
     echo "Holding the base image at:"; \
     sed 's/^/  /' /tmp/constraints.txt; \
+    python3.12 -m pip install \
+      --break-system-packages \
+      --no-cache-dir \
+      -c /tmp/constraints.txt \
+      -r /opt/comfyui-baked/requirements.txt; \
     python3.12 -m pip install \
       --break-system-packages \
       --no-cache-dir \
@@ -127,6 +144,19 @@ RUN set -eu; \
       apt-get autoremove -y; \
     fi; \
     rm -rf /var/lib/apt/lists/*
+
+# The stock first start copies this tree onto the pod volume. Packing Git's loose objects
+# and dropping development-only trees cuts more than a thousand files from that copy.
+# Keep .git itself: the manual updater and old-image compatibility path both need it.
+RUN set -eu; \
+    rm -rf \
+      /opt/comfyui-baked/.ci \
+      /opt/comfyui-baked/.github \
+      /opt/comfyui-baked/tests \
+      /opt/comfyui-baked/tests-unit \
+      /opt/comfyui-baked/script_examples; \
+    git -C /opt/comfyui-baked gc --prune=now; \
+    test "$(git -C /opt/comfyui-baked rev-parse HEAD)" = "${COMFYUI_REF}"
 
 COPY launcher/ /opt/10sorlabs/launcher/
 COPY catalog/ /opt/10sorlabs/catalog/

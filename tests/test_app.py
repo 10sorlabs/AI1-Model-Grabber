@@ -370,6 +370,19 @@ def test_published_image_never_bakes_model_host_credentials() -> None:
         assert forbidden not in publish_workflow
 
 
+def test_image_bakes_one_pinned_dependency_complete_comfyui_runtime() -> None:
+    dockerfile = (
+        Path(__file__).resolve().parents[1] / "Dockerfile"
+    ).read_text(encoding="utf-8")
+    pinned = re.search(r"^ARG COMFYUI_REF=([0-9a-f]{40})$", dockerfile, re.MULTILINE)
+
+    assert pinned is not None
+    assert "BAKED_COMFYUI_REF=${COMFYUI_REF}" in dockerfile
+    assert 'reset --hard "${COMFYUI_REF}"' in dockerfile
+    assert "-r /opt/comfyui-baked/requirements.txt" in dockerfile
+    assert dockerfile.count('rev-parse HEAD)" = "${COMFYUI_REF}"') == 2
+
+
 def test_krqw2_1_installer_matches_the_batch_manifest() -> None:
     catalog = launcher_app.load_catalog()
     installer = next(
@@ -5916,6 +5929,7 @@ def comfyui_update_harness(tmp_path, monkeypatch, heads, remote):
     (comfy_dir / "requirements.txt").write_text("torch\n", encoding="utf-8")
     monkeypatch.setattr(launcher_app, "COMFYUI_DIR", comfy_dir)
     monkeypatch.setattr(launcher_app, "COMFYUI_VENV", comfy_dir / ".venv-cu128")
+    monkeypatch.delenv("BAKED_COMFYUI_REF", raising=False)
 
     controller = launcher_app.JobController()
     recorded: list[tuple[str, ...]] = []
@@ -5975,6 +5989,30 @@ def test_an_up_to_date_comfyui_is_not_fetched_reset_or_reinstalled(
     assert not ran(recorded, "reset")
     assert not ran(recorded, "pip")
     assert controller.state.message == "ComfyUI is already up to date."
+
+
+def test_the_tested_image_runtime_never_chases_moving_master(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    controller, recorded, _messages, _updates = comfyui_update_harness(
+        tmp_path,
+        monkeypatch,
+        heads=[(0, SHA_INSTALLED + "\n")],
+        remote=(0, f"{SHA_UPSTREAM}\trefs/heads/master\n"),
+    )
+    monkeypatch.setenv("BAKED_COMFYUI_REF", SHA_INSTALLED)
+
+    asyncio.run(controller._update_comfyui())
+
+    assert len(recorded) == 1
+    assert "rev-parse" in recorded[0]
+    assert not ran(recorded, "ls-remote")
+    assert not ran(recorded, "fetch")
+    assert not ran(recorded, "reset")
+    assert not ran(recorded, "pip")
+    assert controller.state.message == "The tested ComfyUI runtime is already ready."
+    assert launcher_app.diagnostics.export()["comfyui_update"]["reason"] == "image-pinned"
 
 
 def test_a_moved_master_still_runs_the_whole_update(tmp_path, monkeypatch) -> None:
