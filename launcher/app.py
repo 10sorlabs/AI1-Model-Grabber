@@ -3005,6 +3005,21 @@ class JobController:
             # invariant with it.
             self.check_cancelled()
             head_before = await self._git_head_sha()
+            baked_ref = os.getenv("BAKED_COMFYUI_REF", "").strip().lower()
+            if (
+                not force
+                and head_before
+                and _ONLY_A_SHA.fullmatch(baked_ref)
+                and head_before == baked_ref
+            ):
+                # This commit and its requirements were installed together while the image
+                # was built. A moving upstream master is not a reason to mutate a rented pod
+                # in the middle of a one-click template install. The explicit Force update
+                # path bypasses this branch and remains available to advanced users.
+                skipped = True
+                reason = "image-pinned"
+                finished_message = "The tested ComfyUI runtime is already ready."
+                return
             step("checking for a newer version")
             self.check_cancelled()
             remote_head = "" if force else await self._remote_master_sha()
@@ -3142,7 +3157,9 @@ class JobController:
                 error=error,
             )
             phases = []
-            if reason == "already-up-to-date":
+            if reason == "image-pinned":
+                phases.append("tested image runtime already ready; no live update needed")
+            elif reason == "already-up-to-date":
                 phases.append("already up to date; nothing fetched, reset or installed")
             elif reason == "head-unchanged":
                 phases.append("reset moved nothing; requirements install skipped")

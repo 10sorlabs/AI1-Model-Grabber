@@ -14,6 +14,8 @@ RunPod.
 - A Custom Models queue for direct downloads into any ComfyUI model folder.
 - A button that routes from the launcher to the matching RunPod ComfyUI proxy.
 - Optional launcher updates from GitHub at container startup.
+- A pinned, dependency-complete ComfyUI runtime for normal one-click installs; upstream
+  master is only fetched by the explicit Force update action.
 
 The current catalog contains six production installers:
 
