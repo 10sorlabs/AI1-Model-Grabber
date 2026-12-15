@@ -17,8 +17,9 @@ RunPod.
 - A pinned, dependency-complete ComfyUI runtime for normal one-click installs; upstream
   master is only fetched by the explicit Force update action.
 
-The current catalog contains six production installers:
+The current catalog contains seven production installers:
 
+- Krea 2 Extended (approximately 25.4 GB)
 - KRQW2.1 (approximately 44.3 GB)
 - MiniMax H3 V2 (custom setup, including the PyTorch CUDA 13.0 runtime)
 - Krea2 Pro (custom setup)

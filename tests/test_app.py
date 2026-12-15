@@ -246,8 +246,8 @@ def test_health_and_public_catalog(monkeypatch) -> None:
         response = client.get("/api/catalog")
         assert response.status_code == 200
         workflows = response.json()["workflows"]
-        assert len(workflows) == 6
-        assert sum(not item.get("disabled", False) for item in workflows) == 6
+        assert len(workflows) == 7
+        assert sum(not item.get("disabled", False) for item in workflows) == 7
         assert "files" not in workflows[0]
         assert "custom_nodes" not in workflows[0]
         assert "url" not in workflows[0]
@@ -328,6 +328,7 @@ def test_catalog_contains_expected_installers_and_safe_files() -> None:
     enabled = [item for item in catalog["workflows"] if not item.get("disabled")]
 
     assert [item["id"] for item in enabled] == [
+        "krea-2-extended",
         "krqw2-1",
         "minimax-h3-v2",
         "krea2-pro",
@@ -1720,7 +1721,7 @@ def test_catalog_api_is_skipped_when_no_base_is_configured(monkeypatch) -> None:
     monkeypatch.delenv("LCT_API_BASE", raising=False)
 
     assert launcher_remote.fetch_catalog() is None
-    assert len(launcher_app.load_catalog()["workflows"]) == 6
+    assert len(launcher_app.load_catalog()["workflows"]) == 7
 
 
 def test_catalog_api_failures_fall_back_to_the_bundled_catalog(
@@ -1733,19 +1734,19 @@ def test_catalog_api_failures_fall_back_to_the_bundled_catalog(
     monkeypatch.setenv("LCT_API_BASE", f"http://127.0.0.1:{closed_port()}")
     launcher_remote._reset_state()
     assert launcher_remote.fetch_catalog() is None
-    assert len(launcher_app.load_catalog()["workflows"]) == 6
+    assert len(launcher_app.load_catalog()["workflows"]) == 7
 
     with catalog_api(b"upstream exploded", status=500) as base:
         monkeypatch.setenv("LCT_API_BASE", base)
         launcher_remote._reset_state()
         assert launcher_remote.fetch_catalog() is None
-        assert len(launcher_app.load_catalog()["workflows"]) == 6
+        assert len(launcher_app.load_catalog()["workflows"]) == 7
 
     with catalog_api(b'{"workflows": [') as base:
         monkeypatch.setenv("LCT_API_BASE", base)
         launcher_remote._reset_state()
         assert launcher_remote.fetch_catalog() is None
-        assert len(launcher_app.load_catalog()["workflows"]) == 6
+        assert len(launcher_app.load_catalog()["workflows"]) == 7
 
 
 def test_catalog_request_omits_authorization_without_a_credential(
@@ -1846,7 +1847,7 @@ def test_malformed_remote_catalog_falls_back_instead_of_breaking_the_pod(
             monkeypatch.setenv("LCT_API_BASE", base)
             launcher_remote._reset_state()
             catalog = launcher_app.load_catalog(fresh=True)
-        assert len(catalog["workflows"]) == 6
+        assert len(catalog["workflows"]) == 7
 
 
 def test_a_malformed_bundled_catalog_still_raises(tmp_path, monkeypatch) -> None:
@@ -1881,7 +1882,7 @@ def test_remote_catalog_without_a_checksum_falls_back_to_the_bundled_catalog(
     with catalog_api(body) as base:
         monkeypatch.setenv("LCT_API_BASE", base)
         assert launcher_remote.fetch_catalog(fresh=True) is None
-        assert len(launcher_app.load_catalog()["workflows"]) == 6
+        assert len(launcher_app.load_catalog()["workflows"]) == 7
 
 
 def test_public_catalog_never_leaks_install_details(monkeypatch) -> None:
